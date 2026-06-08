@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fabric Stock Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    {% include 'sidebar.html' %}
+
+    <div class="main">
+        <h1>Dashboard</h1>
+        <p>Welcome to the Fabric Stock Management web app. Use the side menu to manage fabric master data.</p>
+        <div class="dashboard-cards">
+            <div class="card">Fabric master records</div>
+            <div class="card">Colour and size masters</div>
+            <div class="card">Program entry</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

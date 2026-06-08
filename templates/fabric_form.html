@@ -10,10 +10,13 @@
 
 <h1>Fabric Entry</h1>
 
+<<<<<<< HEAD
 {% if error %}
 <div class="alert">{{ error }}</div>
 {% endif %}
 
+=======
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 <form method="POST">
 
 <input name="name" placeholder="Fabric Name" value="{{ fabric.name if fabric else '' }}" required>
@@ -41,7 +44,11 @@
 
 </div>
 
+<<<<<<< HEAD
 <button type="button" class="btn secondary" onclick="addDia()">+ Add DIA</button>
+=======
+<button type="button" onclick="addDia()">+ Add DIA</button>
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 
 <!-- ================= COLOUR ================= -->
 <h3>Colour</h3>
@@ -79,11 +86,18 @@
 
 </div>
 
+<<<<<<< HEAD
 <button type="button" class="btn secondary" onclick="addColour()">+ Add Colour</button>
 
 <br><br>
 <button type="submit" class="btn">Save</button>
 <a href="/fabric" class="btn secondary">Back to Master</a>
+=======
+<button type="button" onclick="addColour()">+ Add Colour</button>
+
+<br><br>
+<button type="submit">Save</button>
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 
 </form>
 

@@ -9,7 +9,29 @@
 <div class="container">
 
 <!-- SIDEBAR -->
+<<<<<<< HEAD
 {% include 'sidebar.html' %}
+=======
+<div class="sidebar">
+    <h2>SRINITHI GARMENT</h2>
+
+    <ul>
+        <li><a href="/dashboard">🏠 Dashboard</a></li>
+        <li class="menu-title">MASTER</li>
+        <li><a href="/colour">🎨 Colour Master</a></li>
+        <li><a href="/size">📏 Size Master</a></li>
+        <li><a href="/fabric">🧵 Fabric Master</a></li>
+        <li><a href="/product">📦 Product Master</a></li>
+        <li><a href="/supplier">🏭 Supplier Master</a></li>
+        <li><a href="/users">👥 User Master</a></li>
+        <li class="menu-title">PROGRAM</li>
+        <li><a href="/program">📋 Program Entry</a></li>
+        <li><a href="/overall_programs">📊 Overall Programs</a></li>
+        <li class="menu-title">ACCOUNT</li>
+        <li><a href="/logout">🚪 Logout</a></li>
+    </ul>
+</div>
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 
 <!-- MAIN CONTENT -->
 <div class="main">
@@ -18,6 +40,7 @@
 
 <form method="POST" class="form-card">
 
+<<<<<<< HEAD
 <!-- ROW 1: FABRIC & DIA -->
 <div class="form-grid">
     <div class="form-group">
@@ -90,6 +113,57 @@
 <div style="display: flex; gap: 12px; margin-top: 28px; justify-content: center;">
     <button type="submit" class="btn edit" style="min-width: 200px; font-size: 16px; padding: 14px 28px;">Save Program</button>
 </div>
+=======
+<!-- FABRIC -->
+<select name="fabric" id="fabric">
+<option value="">Select Fabric</option>
+{% for f in fabrics %}
+<option value="{{ f.name }} ({{ f.gsm }})" data-dia='{{ f.dia | tojson }}'>
+{{ f.name }} ({{ f.gsm }})
+</option>
+{% endfor %}
+</select>
+
+<!-- DIA -->
+<select name="dia" id="dia">
+<option>Select DIA</option>
+</select>
+
+<!-- PRODUCT TYPE -->
+<select name="type" id="type">
+<option value="">Select Type</option>
+<option value="Brand">Brand</option>
+<option value="Production">Production</option>
+</select>
+
+<!-- PRODUCT -->
+<select name="product" id="product">
+<option value="">Select Product</option>
+
+{% for p in products %}
+<option value="{{ p.name }}"
+data-fabric="{{ p.fabric }}"
+data-type="{{ p.type }}"
+data-sizes='{{ p.sizes | tojson }}'
+data-colors='{{ p.colors | tojson }}'>
+{{ p.name }}
+</option>
+{% endfor %}
+</select>
+
+<hr>
+
+<h3>SIZE</h3>
+<div id="sizeBox"></div>
+<button type="button" onclick="addSize()">+ ADD</button>
+
+<h3>COLOUR</h3>
+<div id="colorBox"></div>
+<button type="button" onclick="addColor()">+ ADD</button>
+
+<br><br>
+<button type="submit">Save Program</button>
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 
 </form>
 
@@ -114,7 +188,10 @@
 
 </div>
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 <table class="data-table">
 <thead>
 <tr>

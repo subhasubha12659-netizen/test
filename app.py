@@ -1,5 +1,6 @@
 import os
 import uuid
+<<<<<<< HEAD
 import json
 from datetime import datetime
 from collections import defaultdict
@@ -9,6 +10,14 @@ from urllib.parse import urlencode
 
 from flask import (
     Flask, render_template, request, redirect, jsonify, session, send_file
+=======
+from datetime import datetime
+from collections import defaultdict
+from functools import wraps
+
+from flask import (
+    Flask, render_template, request, redirect, jsonify, session
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 )
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
@@ -62,6 +71,7 @@ PERMISSION_GROUPS = [
         ("user_view","View"),("user_add","Add"),
         ("user_edit","Edit"),("user_delete","Delete"),
     ]),
+<<<<<<< HEAD
     ("Fabric Base Stock", [
         ("base_stock_view","View"),("base_stock_add","Add"),
         ("base_stock_edit","Edit"),("base_stock_delete","Delete"),
@@ -83,6 +93,8 @@ PERMISSION_GROUPS = [
         ("process_view","View"),("process_add","Add"),
         ("process_edit","Edit"),("process_delete","Delete"),
     ]),
+=======
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 ]
 ALL_PERMISSIONS = [code for _, items in PERMISSION_GROUPS for code, _ in items]
 
@@ -199,6 +211,7 @@ class Counter(db.Model):
     value = db.Column(db.Integer, default=0)
 
 
+<<<<<<< HEAD
 # -------- STOCK MANAGEMENT MODELS (from FAB NEW) --------
 class StockEntry(db.Model):
     __tablename__ = 'stock_entry'
@@ -277,6 +290,8 @@ ENTRY_LABELS = {
 ALLOWED_EXCEL_EXTENSIONS = {'xlsx'}
 
 
+=======
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 # ---------------- AUTH HELPERS ----------------
 def current_user():
     uid = session.get("user_id")
@@ -385,6 +400,7 @@ def _grouped_programs():
     return out
 
 
+<<<<<<< HEAD
 # -------- STOCK MANAGEMENT HELPERS --------
 from openpyxl import Workbook, load_workbook
 
@@ -848,6 +864,9 @@ def export_stock_excel(entry_type, selected_filters=None):
 
 
 
+=======
+# ---------------- LOGIN / LOGOUT ----------------
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 @app.route("/", methods=["GET", "POST"])
 def login():
     error = None
@@ -1055,6 +1074,7 @@ def delete_fabric(fid):
     return redirect("/fabric")
 
 
+<<<<<<< HEAD
 # ---------------- STOCK / ORDER FUNCTIONS ----------------
 @app.route('/stock/<entry_type>', methods=['GET', 'POST'])
 @login_required
@@ -2125,6 +2145,8 @@ def process_details_delete(details_id):
     return redirect('/process_master?success=Process Details deleted successfully')
 
 
+=======
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 # ---------------- PRODUCT ----------------
 @app.route("/product")
 @permission_required("product_view")
@@ -2456,7 +2478,11 @@ def _safe_migrate():
         conn.execute(text("ALTER TABLE programs ADD COLUMN IF NOT EXISTS completed_date VARCHAR(20) DEFAULT ''"))
         conn.execute(text("CREATE SEQUENCE IF NOT EXISTS program_no_seq START 1"))
         conn.execute(text(
+<<<<<<< HEAD
             "SELECT setval('program_no_seq', COALESCE(MAX(NULLIF(regexp_replace(program_no, '\\D', '', 'g'), '')::integer), 1), true)"
+=======
+            "SELECT setval('program_no_seq', COALESCE(MAX(NULLIF(regexp_replace(program_no, '\\D', '', 'g'), '')::integer), 0), true)"
+>>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
             " FROM programs"
         ))
 

@@ -1,29 +1,21 @@
 import os
 import uuid
-<<<<<<< HEAD
 import json
+
 from datetime import datetime
 from collections import defaultdict
 from functools import wraps
 from io import BytesIO
 from urllib.parse import urlencode
 
-from flask import (
-    Flask, render_template, request, redirect, jsonify, session, send_file
-=======
-from datetime import datetime
-from collections import defaultdict
-from functools import wraps
+import flask
 
-from flask import (
-    Flask, render_template, request, redirect, jsonify, session
->>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
-)
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
 from werkzeug.security import generate_password_hash, check_password_hash
+from openpyxl import Workbook, load_workbook
 
-app = Flask(__name__)
+app = flask.Flask(__name__)
 
 # ---------------- DB CONFIG ----------------
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
@@ -71,7 +63,7 @@ PERMISSION_GROUPS = [
         ("user_view","View"),("user_add","Add"),
         ("user_edit","Edit"),("user_delete","Delete"),
     ]),
-<<<<<<< HEAD
+
     ("Fabric Base Stock", [
         ("base_stock_view","View"),("base_stock_add","Add"),
         ("base_stock_edit","Edit"),("base_stock_delete","Delete"),
@@ -93,8 +85,6 @@ PERMISSION_GROUPS = [
         ("process_view","View"),("process_add","Add"),
         ("process_edit","Edit"),("process_delete","Delete"),
     ]),
-=======
->>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 ]
 ALL_PERMISSIONS = [code for _, items in PERMISSION_GROUPS for code, _ in items]
 
@@ -211,7 +201,7 @@ class Counter(db.Model):
     value = db.Column(db.Integer, default=0)
 
 
-<<<<<<< HEAD
+
 # -------- STOCK MANAGEMENT MODELS (from FAB NEW) --------
 class StockEntry(db.Model):
     __tablename__ = 'stock_entry'
@@ -290,18 +280,16 @@ ENTRY_LABELS = {
 ALLOWED_EXCEL_EXTENSIONS = {'xlsx'}
 
 
-=======
->>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 # ---------------- AUTH HELPERS ----------------
 def current_user():
-    uid = session.get("user_id")
+    uid = flask.session.get("user_id")
     if not uid: return None
     return User.query.get(uid)
 
 def login_required(view):
     @wraps(view)
     def wrapped(*a, **k):
-        if not current_user(): return redirect("/")
+        if not current_user(): return flask.redirect("/")
         return view(*a, **k)
     return wrapped
 
@@ -310,7 +298,7 @@ def role_required(*roles):
         @wraps(view)
         def wrapped(*a, **k):
             u = current_user()
-            if not u: return redirect("/")
+            if not u: return flask.redirect("/")
             if u.role not in roles:
                 return "Access denied.", 403
             return view(*a, **k)
@@ -322,7 +310,7 @@ def permission_required(perm):
         @wraps(view)
         def wrapped(*a, **k):
             u = current_user()
-            if not u: return redirect("/")
+            if not u: return flask.redirect("/")
             if not u.has(perm):
                 return f"Access denied: missing permission '{perm}'.", 403
             return view(*a, **k)
@@ -400,7 +388,6 @@ def _grouped_programs():
     return out
 
 
-<<<<<<< HEAD
 # -------- STOCK MANAGEMENT HELPERS --------
 from openpyxl import Workbook, load_workbook
 
@@ -408,12 +395,12 @@ def allowed_excel_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXCEL_EXTENSIONS
 
 def parse_list_field(field_name):
-    values = [value.strip() for value in request.form.getlist(field_name) if value.strip()]
+    values = [value.strip() for value in flask.request.form.getlist(field_name) if value.strip()]
     return values
 
 def request_list_arg(name):
     values = []
-    for raw_value in request.args.getlist(name):
+    for raw_value in flask.request.args.getlist(name):
         values.extend(part.strip() for part in raw_value.split(',') if part.strip())
     return values
 
@@ -864,35 +851,34 @@ def export_stock_excel(entry_type, selected_filters=None):
 
 
 
-=======
+
 # ---------------- LOGIN / LOGOUT ----------------
->>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
 @app.route("/", methods=["GET", "POST"])
 def login():
     error = None
-    if request.method == "POST":
-        u_name = (request.form.get("username") or "").strip()
-        p = request.form.get("password") or ""
+    if flask.request.method == "POST":
+        u_name = (flask.request.form.get("username") or "").strip()
+        p = flask.request.form.get("password") or ""
         user = User.query.filter_by(username=u_name).first()
         if user and user.check_password(p):
-            session.clear()
-            session["user_id"] = user.id
-            session["username"] = user.username
-            session["role"] = user.role
-            return redirect("/dashboard")
+            flask.session.clear()
+            flask.session["user_id"] = user.id
+            flask.session["username"] = user.username
+            flask.session["role"] = user.role
+            return flask.redirect("/dashboard")
         error = "Invalid username or password"
-    return render_template("login.html", error=error)
+    return flask.render_template("login.html", error=error)
 
 @app.route("/logout")
 def logout():
-    session.clear(); return redirect("/")
+    flask.session.clear(); return flask.redirect("/")
 
 
 # ---------------- USER MASTER ----------------
 @app.route("/users")
 @role_required("admin")
 def users():
-    return render_template("user_master.html",
+    return flask.render_template("user_master.html",
         users=User.query.order_by(User.id).all(),
         permission_groups=PERMISSION_GROUPS)
 
@@ -900,12 +886,12 @@ def users():
 @role_required("admin")
 def user_new():
     error = None
-    if request.method == "POST":
-        username = (request.form.get("username") or "").strip()
-        password = request.form.get("password") or ""
-        role = (request.form.get("role") or "user").strip().lower()
+    if flask.request.method == "POST":
+        username = (flask.request.form.get("username") or "").strip()
+        password = flask.request.form.get("password") or ""
+        role = (flask.request.form.get("role") or "user").strip().lower()
         if role not in ("admin","user"): role = "user"
-        selected = [p for p in request.form.getlist("perms") if p in ALL_PERMISSIONS]
+        selected = [p for p in flask.request.form.getlist("perms") if p in ALL_PERMISSIONS]
         if not username or not password:
             error = "Username and password are required."
         elif User.query.filter_by(username=username).first():
@@ -915,8 +901,8 @@ def user_new():
             u.set_password(password)
             u.permissions = ALL_PERMISSIONS if role == "admin" else selected
             db.session.add(u); db.session.commit()
-            return redirect("/users")
-    return render_template("user_form.html", user=None, error=error,
+            return flask.redirect("/users")
+    return flask.render_template("user_form.html", user=None, error=error,
                            permission_groups=PERMISSION_GROUPS,
                            all_permissions=ALL_PERMISSIONS)
 
@@ -924,11 +910,11 @@ def user_new():
 @role_required("admin")
 def edit_user(user_id):
     u = User.query.get_or_404(user_id); error = None
-    if request.method == "POST":
-        new_username = (request.form.get("username") or "").strip()
-        new_password = request.form.get("password") or ""
-        new_role = (request.form.get("role") or u.role).strip().lower()
-        selected = [p for p in request.form.getlist("perms") if p in ALL_PERMISSIONS]
+    if flask.request.method == "POST":
+        new_username = (flask.request.form.get("username") or "").strip()
+        new_password = flask.request.form.get("password") or ""
+        new_role = (flask.request.form.get("role") or u.role).strip().lower()
+        selected = [p for p in flask.request.form.getlist("perms") if p in ALL_PERMISSIONS]
         if new_username and new_username != u.username:
             if User.query.filter_by(username=new_username).first():
                 error = f"Username '{new_username}' already exists."
@@ -941,8 +927,8 @@ def edit_user(user_id):
         if not error and new_password: u.set_password(new_password)
         if not error:
             u.permissions = ALL_PERMISSIONS if u.role == "admin" else selected
-            db.session.commit(); return redirect("/users")
-    return render_template("user_form.html", user=u, error=error,
+            db.session.commit(); return flask.redirect("/users")
+    return flask.render_template("user_form.html", user=u, error=error,
                            permission_groups=PERMISSION_GROUPS,
                            all_permissions=ALL_PERMISSIONS)
 
@@ -953,14 +939,14 @@ def delete_user(user_id):
     if me and me.id == user_id: return "You cannot delete your own account.", 400
     u = User.query.get(user_id)
     if u: db.session.delete(u); db.session.commit()
-    return redirect("/users")
+    return flask.redirect("/users")
 
 
 # ---------------- DASHBOARD ----------------
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    return render_template("dashboard.html")
+    return flask.render_template("dashboard.html")
 
 
 # ---------------- COLOUR ----------------
@@ -969,15 +955,15 @@ def dashboard():
 def colour():
     u = current_user()
     if not u.has("colour_view"): return "Access denied.", 403
-    search = request.args.get("search", "")
-    if request.method == "POST":
+    search = flask.request.args.get("search", "")
+    if flask.request.method == "POST":
         if not u.has("colour_add"): return "Access denied.", 403
-        c = Colour(name=request.form["colour"], code=request.form["code"])
+        c = Colour(name=flask.request.form["colour"], code=flask.request.form["code"])
         db.session.add(c); db.session.commit()
-        return redirect("/colour")
+        return flask.redirect("/colour")
     q = Colour.query
     if search: q = q.filter(Colour.name.ilike(f"%{search}%"))
-    return render_template("colour_master.html",
+    return flask.render_template("colour_master.html",
         colours=[_to_dict_colour(c) for c in q.order_by(Colour.id).all()])
 
 @app.route("/delete_colour/<int:index>")
@@ -985,16 +971,16 @@ def colour():
 def delete_colour(index):
     c = Colour.query.get(index)
     if c: db.session.delete(c); db.session.commit()
-    return redirect("/colour")
+    return flask.redirect("/colour")
 
 @app.route("/edit_colour/<int:index>", methods=["GET", "POST"])
 @permission_required("colour_edit")
 def edit_colour(index):
     c = Colour.query.get_or_404(index)
-    if request.method == "POST":
-        c.name = request.form["colour"]; c.code = request.form["code"]
-        db.session.commit(); return redirect("/colour")
-    return render_template("edit_colour.html", colour=_to_dict_colour(c), index=c.id)
+    if flask.request.method == "POST":
+        c.name = flask.request.form["colour"]; c.code = flask.request.form["code"]
+        db.session.commit(); return flask.redirect("/colour")
+    return flask.render_template("edit_colour.html", colour=_to_dict_colour(c), index=c.id)
 
 
 # ---------------- SIZE ----------------
@@ -1003,15 +989,15 @@ def edit_colour(index):
 def size():
     u = current_user()
     if not u.has("size_view"): return "Access denied.", 403
-    search = request.args.get("search", "")
-    if request.method == "POST":
+    search = flask.request.args.get("search", "")
+    if flask.request.method == "POST":
         if not u.has("size_add"): return "Access denied.", 403
-        s = Size(name=request.form["size"])
+        s = Size(name=flask.request.form["size"])
         db.session.add(s); db.session.commit()
-        return redirect("/size")
+        return flask.redirect("/size")
     q = Size.query
     if search: q = q.filter(Size.name.ilike(f"%{search}%"))
-    return render_template("size_master.html",
+    return flask.render_template("size_master.html",
         sizes=[_to_dict_size(s) for s in q.order_by(Size.id).all()])
 
 @app.route("/delete_size/<int:index>")
@@ -1019,51 +1005,51 @@ def size():
 def delete_size(index):
     s = Size.query.get(index)
     if s: db.session.delete(s); db.session.commit()
-    return redirect("/size")
+    return flask.redirect("/size")
 
 @app.route("/edit_size/<int:index>", methods=["GET", "POST"])
 @permission_required("size_edit")
 def edit_size(index):
     s = Size.query.get_or_404(index)
-    if request.method == "POST":
-        s.name = request.form["size"]
-        db.session.commit(); return redirect("/size")
-    return render_template("edit_size.html", size=_to_dict_size(s), index=s.id)
+    if flask.request.method == "POST":
+        s.name = flask.request.form["size"]
+        db.session.commit(); return flask.redirect("/size")
+    return flask.render_template("edit_size.html", size=_to_dict_size(s), index=s.id)
 
 
 # ---------------- FABRIC ----------------
 @app.route("/fabric")
 @permission_required("fabric_view")
 def fabric():
-    return render_template("fabric_master.html",
+    return flask.render_template("fabric_master.html",
         fabrics=[_to_dict_fabric(f) for f in Fabric.query.order_by(Fabric.id).all()])
 
 @app.route("/fabric/new", methods=["GET", "POST"])
 @permission_required("fabric_add")
 def fabric_new():
-    if request.method == "POST":
-        f = Fabric(name=request.form["name"],
-                   uom=request.form.get("uom",""),
-                   gsm=request.form.get("gsm",""))
-        f.dia = [d.strip() for d in request.form.getlist("dia[]") if d.strip()]
-        f.colour = [c.strip() for c in request.form.getlist("colour[]") if c.strip()]
+    if flask.request.method == "POST":
+        f = Fabric(name=flask.request.form["name"],
+                   uom=flask.request.form.get("uom",""),
+                   gsm=flask.request.form.get("gsm",""))
+        f.dia = [d.strip() for d in flask.request.form.getlist("dia[]") if d.strip()]
+        f.colour = [c.strip() for c in flask.request.form.getlist("colour[]") if c.strip()]
         db.session.add(f); db.session.commit()
-        return redirect("/fabric")
-    return render_template("fabric_form.html", fabric=None,
+        return flask.redirect("/fabric")
+    return flask.render_template("fabric_form.html", fabric=None,
         colours=[_to_dict_colour(c) for c in Colour.query.order_by(Colour.id).all()])
 
 @app.route("/edit_fabric/<int:fid>", methods=["GET", "POST"])
 @permission_required("fabric_edit")
 def edit_fabric(fid):
     f = Fabric.query.get_or_404(fid)
-    if request.method == "POST":
-        f.name = request.form["name"]
-        f.uom = request.form.get("uom","")
-        f.gsm = request.form.get("gsm","")
-        f.dia = [d.strip() for d in request.form.getlist("dia[]") if d.strip()]
-        f.colour = [c.strip() for c in request.form.getlist("colour[]") if c.strip()]
-        db.session.commit(); return redirect("/fabric")
-    return render_template("fabric_form.html", fabric=_to_dict_fabric(f),
+    if flask.request.method == "POST":
+        f.name = flask.request.form["name"]
+        f.uom = flask.request.form.get("uom","")
+        f.gsm = flask.request.form.get("gsm","")
+        f.dia = [d.strip() for d in flask.request.form.getlist("dia[]") if d.strip()]
+        f.colour = [c.strip() for c in flask.request.form.getlist("colour[]") if c.strip()]
+        db.session.commit(); return flask.redirect("/fabric")
+    return flask.render_template("fabric_form.html", fabric=_to_dict_fabric(f),
         colours=[_to_dict_colour(c) for c in Colour.query.order_by(Colour.id).all()])
 
 @app.route("/delete_fabric/<int:fid>")
@@ -1071,10 +1057,9 @@ def edit_fabric(fid):
 def delete_fabric(fid):
     f = Fabric.query.get(fid)
     if f: db.session.delete(f); db.session.commit()
-    return redirect("/fabric")
+    return flask.redirect("/fabric")
 
 
-<<<<<<< HEAD
 # ---------------- STOCK / ORDER FUNCTIONS ----------------
 @app.route('/stock/<entry_type>', methods=['GET', 'POST'])
 @login_required
@@ -1088,31 +1073,31 @@ def stock_entries(entry_type):
     if not u.has(permission_map.get(entry_type, 'program_view')):
         return "Access denied.", 403
     if entry_type not in STOCK_TYPES:
-        return redirect('/fabric')
+        return flask.redirect('/fabric')
 
     fabrics = get_fabrics()
     error = None
 
-    if request.method == 'POST':
-        if 'upload_excel' in request.form or 'replace_excel' in request.form:
-            file = request.files.get('excel_file')
+    if flask.request.method == 'POST':
+        if 'upload_excel' in flask.request.form or 'replace_excel' in flask.request.form:
+            file = flask.request.files.get('excel_file')
             if not file or file.filename == '':
                 error = 'Please choose an Excel file to upload.'
             elif not allowed_excel_file(file.filename):
                 error = 'Only .xlsx files are supported.'
             else:
-                replace = 'replace_excel' in request.form
+                replace = 'replace_excel' in flask.request.form
                 error = import_stock_excel(file, entry_type, replace)
                 if not error:
-                    return redirect(f'/stock/{entry_type}')
+                    return flask.redirect(f'/stock/{entry_type}')
         else:
-            fabric_id = request.form.get('fabric_id')
-            quantity = request.form.get('quantity', '').strip()
-            note = request.form.get('note', '').strip()
-            colour_value = request.form.get('colour', '').strip()
-            dia_value = request.form.get('dia', '').strip()
-            min_purchase_qty = request.form.get('min_purchase_qty', '').strip()
-            edit_id = request.form.get('edit_id')
+            fabric_id = flask.request.form.get('fabric_id')
+            quantity = flask.request.form.get('quantity', '').strip()
+            note = flask.request.form.get('note', '').strip()
+            colour_value = flask.request.form.get('colour', '').strip()
+            dia_value = flask.request.form.get('dia', '').strip()
+            min_purchase_qty = flask.request.form.get('min_purchase_qty', '').strip()
+            edit_id = flask.request.form.get('edit_id')
 
             if not fabric_id or not quantity:
                 error = 'Fabric and quantity are required.'
@@ -1124,7 +1109,7 @@ def stock_entries(entry_type):
                         entry = StockEntry.query.get(edit_id)
                         if entry:
                             entry.fabric_id = int(fabric_id)
-                            entry.gsm = request.form.get('gsm', '').strip()
+                            entry.gsm = flask.request.form.get('gsm', '').strip()
                             entry.quantity = quantity_value
                             entry.note = note
                             entry.colour = [colour_value] if colour_value else []
@@ -1133,7 +1118,7 @@ def stock_entries(entry_type):
                     else:
                         entry = StockEntry(
                             fabric_id=int(fabric_id),
-                            gsm=request.form.get('gsm', '').strip(),
+                            gsm=flask.request.form.get('gsm', '').strip(),
                             entry_type=entry_type,
                             quantity=quantity_value,
                             note=note,
@@ -1143,7 +1128,7 @@ def stock_entries(entry_type):
                         )
                         db.session.add(entry)
                     db.session.commit()
-                    return redirect(f'/stock/{entry_type}')
+                    return flask.redirect(f'/stock/{entry_type}')
                 except ValueError:
                     error = 'Quantity must be a number.'
 
@@ -1202,7 +1187,7 @@ def stock_entries(entry_type):
         actual_stock_total = sum((r.get('actual_stock') or 0) for r in rows)
         computed_requirement = actual_stock_total + wip_total - base_total
 
-        return render_template(
+        return flask.render_template(
             'requirement_report.html',
             entry_type=entry_type,
             title=STOCK_TYPES[entry_type],
@@ -1227,7 +1212,7 @@ def stock_entries(entry_type):
     elif entry_type == 'actual_stock':
         template_name = 'actual_stock_entries.html'
     
-    return render_template(
+    return flask.render_template(
         template_name,
         entry_type=entry_type,
         title=STOCK_TYPES[entry_type],
@@ -1251,10 +1236,10 @@ def stock_entries(entry_type):
 @login_required
 def export_stock(entry_type):
     if entry_type not in STOCK_TYPES:
-        return redirect('/fabric')
+        return flask.redirect('/fabric')
     selected_filters = request_filter_values(['fabric', 'uom', 'gsm', 'colour', 'dia', 'result'])
     file_stream = export_stock_excel(entry_type, selected_filters)
-    return send_file(
+    return flask.send_file(
         file_stream,
         download_name=f'{entry_type}.xlsx',
         as_attachment=True,
@@ -1265,9 +1250,9 @@ def export_stock(entry_type):
 @app.route('/stock/<entry_type>/delete', methods=['POST'])
 @login_required
 def delete_stock_entries(entry_type):
-    ids = request.form.getlist('selected_ids')
+    ids = flask.request.form.getlist('selected_ids')
     if not ids:
-        return redirect(f'/stock/{entry_type}')
+        return flask.redirect(f'/stock/{entry_type}')
     clean_ids = []
     for i in ids:
         try:
@@ -1275,28 +1260,28 @@ def delete_stock_entries(entry_type):
         except (TypeError, ValueError):
             continue
     if not clean_ids:
-        return redirect(f'/stock/{entry_type}')
+        return flask.redirect(f'/stock/{entry_type}')
     StockEntry.query.filter(StockEntry.id.in_(clean_ids), StockEntry.entry_type == entry_type).delete(synchronize_session=False)
     db.session.commit()
-    return redirect(f'/stock/{entry_type}')
+    return flask.redirect(f'/stock/{entry_type}')
 
 
 @app.route('/base_stock')
 @login_required
 def base_stock():
-    return redirect('/stock/base_stock')
+    return flask.redirect('/stock/base_stock')
 
 
 @app.route('/actual_stock')
 @login_required
 def actual_stock():
-    return redirect('/stock/actual_stock')
+    return flask.redirect('/stock/actual_stock')
 
 
 @app.route('/requirement')
 @login_required
 def requirement():
-    return redirect('/stock/requirement')
+    return flask.redirect('/stock/requirement')
 
 
 @app.route('/fabric_orders', methods=['GET'])
@@ -1321,7 +1306,7 @@ def fabric_orders():
     all_rows = _build_requirement_rows_raw()
     all_results = sorted({r['result_type'] for r in all_rows if r.get('result_type')})
     rows = build_requirement_rows(filterable_selected_filters)
-    frozen_orders = session.get('fabric_orders', [])
+    frozen_orders = flask.session.get('fabric_orders', [])
     frozen_map = {
         (
             f['fabric_name'],
@@ -1469,7 +1454,7 @@ def fabric_orders():
         'result': all_results,
     }
 
-    return render_template(
+    return flask.render_template(
         'fabric_orders.html',
         title='Fabric Orders',
         rows=rows,
@@ -1490,9 +1475,9 @@ def fabric_orders():
         report_filter_options=report_filter_options,
         selected_report_filters=selected_report_filters,
         selected_report_form_filters={f'report_{key}': value for key, value in selected_report_filters.items()},
-        tab=request.args.get('tab', 'custom'),
-        error=request.args.get('error'),
-        success=request.args.get('success'),
+        tab=flask.request.args.get('tab', 'custom'),
+        error=flask.request.args.get('error'),
+        success=flask.request.args.get('success'),
     )
 
 
@@ -1500,25 +1485,25 @@ def fabric_orders():
 @login_required
 def fabric_orders_freeze():
     raw_selected_filters = {
-        'fabric': request.form.get('fabric', '').strip(),
-        'uom': request.form.get('uom', '').strip(),
-        'gsm': request.form.get('gsm', '').strip(),
-        'colour': request.form.get('colour', '').strip(),
-        'dia': request.form.get('dia', '').strip(),
-        'result': request.form.get('result', '').strip(),
+        'fabric': flask.request.form.get('fabric', '').strip(),
+        'uom': flask.request.form.get('uom', '').strip(),
+        'gsm': flask.request.form.get('gsm', '').strip(),
+        'colour': flask.request.form.get('colour', '').strip(),
+        'dia': flask.request.form.get('dia', '').strip(),
+        'result': flask.request.form.get('result', '').strip(),
     }
     selected_filters = {
         k: [part.strip() for part in v.split(',') if part.strip()]
         for k, v in raw_selected_filters.items()
     }
     rows = build_requirement_rows(selected_filters)
-    frozen_orders = session.get('fabric_orders', [])
+    frozen_orders = flask.session.get('fabric_orders', [])
     
-    selected_rows = [int(i) for i in request.form.getlist('selected_rows') if i.isdigit()]
+    selected_rows = [int(i) for i in flask.request.form.getlist('selected_rows') if i.isdigit()]
     
     for row_idx, row in enumerate(rows):
         if row_idx in selected_rows:
-            qty_str = request.form.get(f"order_qty_{row_idx}", "0")
+            qty_str = flask.request.form.get(f"order_qty_{row_idx}", "0")
             try:
                 order_qty = float(qty_str)
             except ValueError:
@@ -1550,25 +1535,25 @@ def fabric_orders_freeze():
             if not exists:
                 frozen_orders.append(frozen_row)
                 
-    session['fabric_orders'] = frozen_orders
-    return redirect('/fabric_orders?tab=custom&success=Successfully froze %d row(s).' % len(selected_rows))
+    flask.session['fabric_orders'] = frozen_orders
+    return flask.redirect('/fabric_orders?tab=custom&success=Successfully froze %d row(s).' % len(selected_rows))
 
 
 @app.route('/fabric_orders/generate', methods=['POST'])
 @login_required
 def fabric_orders_generate():
-    po_number = request.form.get('po_number', '').strip()
-    process_type = request.form.get('process_type', '').strip()
-    process = request.form.get('process', '').strip()
-    fabric_incharge = request.form.get('fabric_incharge', '').strip()
-    frozen_orders = session.get('fabric_orders', [])
+    po_number = flask.request.form.get('po_number', '').strip()
+    process_type = flask.request.form.get('process_type', '').strip()
+    process = flask.request.form.get('process', '').strip()
+    fabric_incharge = flask.request.form.get('fabric_incharge', '').strip()
+    frozen_orders = flask.session.get('fabric_orders', [])
     
     if not po_number or not process_type:
-        return redirect('/fabric_orders?tab=custom&error=PO Number and Process Type are required.')
+        return flask.redirect('/fabric_orders?tab=custom&error=PO Number and Process Type are required.')
     if not frozen_orders:
-        return redirect('/fabric_orders?tab=custom&error=No frozen items to generate an order for.')
+        return flask.redirect('/fabric_orders?tab=custom&error=No frozen items to generate an order for.')
     if GeneratedOrder.query.filter_by(po_number=po_number).first():
-        return redirect(f'/fabric_orders?tab=custom&error=PO Number {po_number} already exists.')
+        return flask.redirect(f'/fabric_orders?tab=custom&error=PO Number {po_number} already exists.')
     try:
         order = GeneratedOrder(
             po_number=po_number,
@@ -1580,21 +1565,21 @@ def fabric_orders_generate():
         )
         db.session.add(order)
         db.session.commit()
-        session['fabric_orders'] = []
-        return redirect(f'/fabric_orders?tab=report&success=PO {po_number} generated successfully.')
+        flask.session['fabric_orders'] = []
+        return flask.redirect(f'/fabric_orders?tab=report&success=PO {po_number} generated successfully.')
     except Exception as e:
-        return redirect(f'/fabric_orders?tab=custom&error={str(e)}')
+        return flask.redirect(f'/fabric_orders?tab=custom&error={str(e)}')
 
 
 @app.route('/fabric_orders/manual/save', methods=['POST'])
 @permission_required('fabric_orders_manual_add')
 @login_required
 def fabric_orders_manual_save():
-    action = request.form.get('manual_action', '').strip()
-    fabric_ids = request.form.getlist('fabric_id[]')
-    colours = request.form.getlist('colour[]')
-    dias = request.form.getlist('dia[]')
-    quantities = request.form.getlist('quantity[]')
+    action = flask.request.form.get('manual_action', '').strip()
+    fabric_ids = flask.request.form.getlist('fabric_id[]')
+    colours = flask.request.form.getlist('colour[]')
+    dias = flask.request.form.getlist('dia[]')
+    quantities = flask.request.form.getlist('quantity[]')
     manual_items = []
     for i in range(len(fabric_ids)):
         fid = fabric_ids[i]; col = colours[i]; dia = dias[i]; qty_str = quantities[i]
@@ -1617,16 +1602,16 @@ def fabric_orders_manual_save():
             'result_type': 'MANUAL',
         })
     if not manual_items:
-        return redirect('/fabric_orders?tab=manual&error=Please add at least one item with valid quantity.')
+        return flask.redirect('/fabric_orders?tab=manual&error=Please add at least one item with valid quantity.')
     if action == 'generate_new':
-        po_number = request.form.get('po_number', '').strip()
-        process_type = request.form.get('process_type', '').strip()
-        process = request.form.get('process', '').strip()
-        fabric_incharge = request.form.get('fabric_incharge', '').strip()
+        po_number = flask.request.form.get('po_number', '').strip()
+        process_type = flask.request.form.get('process_type', '').strip()
+        process = flask.request.form.get('process', '').strip()
+        fabric_incharge = flask.request.form.get('fabric_incharge', '').strip()
         if not po_number or not process_type:
-            return redirect('/fabric_orders?tab=manual&error=PO Number and Process Type are required.')
+            return flask.redirect('/fabric_orders?tab=manual&error=PO Number and Process Type are required.')
         if GeneratedOrder.query.filter_by(po_number=po_number).first():
-            return redirect(f'/fabric_orders?tab=manual&error=PO Number {po_number} already exists.')
+            return flask.redirect(f'/fabric_orders?tab=manual&error=PO Number {po_number} already exists.')
         try:
             order = GeneratedOrder(
                 po_number=po_number,
@@ -1638,16 +1623,16 @@ def fabric_orders_manual_save():
             )
             db.session.add(order)
             db.session.commit()
-            return redirect(f'/fabric_orders?tab=report&success=New PO {po_number} generated successfully.')
+            return flask.redirect(f'/fabric_orders?tab=report&success=New PO {po_number} generated successfully.')
         except Exception as e:
-            return redirect(f'/fabric_orders?tab=manual&error={str(e)}')
+            return flask.redirect(f'/fabric_orders?tab=manual&error={str(e)}')
     elif action == 'add_to_old':
-        po_id = request.form.get('old_po_id', '').strip()
+        po_id = flask.request.form.get('old_po_id', '').strip()
         if not po_id:
-            return redirect('/fabric_orders?tab=manual&error=Please select an existing PO.')
+            return flask.redirect('/fabric_orders?tab=manual&error=Please select an existing PO.')
         po = GeneratedOrder.query.get(po_id)
         if not po:
-            return redirect('/fabric_orders?tab=manual&error=PO not found.')
+            return flask.redirect('/fabric_orders?tab=manual&error=PO not found.')
         old_items = json.loads(po.order_items or '[]')
         for new_item in manual_items:
             found = False
@@ -1666,17 +1651,17 @@ def fabric_orders_manual_save():
                 old_items.append(new_item)
         po.order_items = json.dumps(old_items)
         db.session.commit()
-        return redirect(f'/fabric_orders?tab=report&success=Items successfully appended to PO {po.po_number}.')
-    return redirect('/fabric_orders?tab=manual')
+        return flask.redirect(f'/fabric_orders?tab=report&success=Items successfully appended to PO {po.po_number}.')
+    return flask.redirect('/fabric_orders?tab=manual')
 
 
 @app.route('/fabric_orders/update_status', methods=['POST'])
 @permission_required('fabric_orders_update_status')
 @login_required
 def fabric_orders_update_status():
-    status = request.form.get('status', '').strip()
-    selected_rows = request.form.getlist('selected_rows')
-    selected_order_ids = request.form.getlist('selected_order_ids')
+    status = flask.request.form.get('status', '').strip()
+    selected_rows = flask.request.form.getlist('selected_rows')
+    selected_order_ids = flask.request.form.getlist('selected_order_ids')
     updated = False
 
     if selected_rows:
@@ -1694,7 +1679,7 @@ def fabric_orders_update_status():
             rows_by_order.setdefault(order_id, set()).add(item_index)
 
         if not rows_by_order or not status:
-            return redirect('/fabric_orders?tab=report&error=Invalid status update parameters.')
+            return flask.redirect('/fabric_orders?tab=report&error=Invalid status update parameters.')
 
         for order_id, item_indices in rows_by_order.items():
             po = GeneratedOrder.query.get(order_id)
@@ -1711,10 +1696,10 @@ def fabric_orders_update_status():
         if selected_order_ids:
             order_ids = set(selected_order_ids)
         else:
-            po_id = request.form.get('id', '').strip()
+            po_id = flask.request.form.get('id', '').strip()
             order_ids = {po_id} if po_id else set()
         if not order_ids or not status:
-            return redirect('/fabric_orders?tab=report&error=Invalid status update parameters.')
+            return flask.redirect('/fabric_orders?tab=report&error=Invalid status update parameters.')
         for order_id in order_ids:
             po = GeneratedOrder.query.get(order_id)
             if po:
@@ -1723,15 +1708,15 @@ def fabric_orders_update_status():
 
     if updated:
         db.session.commit()
-    return redirect('/fabric_orders?tab=report&success=Status updated successfully.')
+    return flask.redirect('/fabric_orders?tab=report&success=Status updated successfully.')
 
 
 @app.route('/fabric_orders/delete_selected', methods=['POST'])
 @login_required
 def fabric_orders_delete_selected():
-    selected_rows = request.form.getlist('selected_rows')
+    selected_rows = flask.request.form.getlist('selected_rows')
     if not selected_rows:
-        return redirect('/fabric_orders?tab=report&error=Please select at least one row to delete.')
+        return flask.redirect('/fabric_orders?tab=report&error=Please select at least one row to delete.')
 
     rows_by_order = {}
     for row_value in selected_rows:
@@ -1747,7 +1732,7 @@ def fabric_orders_delete_selected():
         rows_by_order.setdefault(order_id, set()).add(item_index)
 
     if not rows_by_order:
-        return redirect('/fabric_orders?tab=report&error=Invalid selected rows.')
+        return flask.redirect('/fabric_orders?tab=report&error=Invalid selected rows.')
 
     deleted_any = False
     for order_id, item_indices in rows_by_order.items():
@@ -1764,25 +1749,25 @@ def fabric_orders_delete_selected():
                 db.session.delete(po)
     if deleted_any:
         db.session.commit()
-    return redirect('/fabric_orders?tab=report&success=Selected rows deleted successfully.')
+    return flask.redirect('/fabric_orders?tab=report&success=Selected rows deleted successfully.')
 
 
 @app.route('/fabric_orders/edit', methods=['POST'])
 @login_required
 def fabric_orders_edit():
-    po_id = request.form.get('id', '').strip()
-    po_number = request.form.get('po_number', '').strip()
-    process_type = request.form.get('process_type', '').strip()
-    process = request.form.get('process', '').strip()
-    fabric_incharge = request.form.get('fabric_incharge', '').strip()
-    status = request.form.get('status', '').strip()
-    item_indices = request.form.getlist('item_index[]')
-    quantities = request.form.getlist('item_qty[]')
+    po_id = flask.request.form.get('id', '').strip()
+    po_number = flask.request.form.get('po_number', '').strip()
+    process_type = flask.request.form.get('process_type', '').strip()
+    process = flask.request.form.get('process', '').strip()
+    fabric_incharge = flask.request.form.get('fabric_incharge', '').strip()
+    status = flask.request.form.get('status', '').strip()
+    item_indices = flask.request.form.getlist('item_index[]')
+    quantities = flask.request.form.getlist('item_qty[]')
     if not po_id or not po_number:
-        return redirect('/fabric_orders?tab=report&error=PO ID and PO Number are required.')
+        return flask.redirect('/fabric_orders?tab=report&error=PO ID and PO Number are required.')
     po = GeneratedOrder.query.get(po_id)
     if not po:
-        return redirect('/fabric_orders?tab=report&error=PO not found.')
+        return flask.redirect('/fabric_orders?tab=report&error=PO not found.')
     items = json.loads(po.order_items or '[]')
     for idx_str, qty_str in zip(item_indices, quantities):
         try:
@@ -1794,7 +1779,7 @@ def fabric_orders_edit():
     items = [item for item in items if float(item.get('order_qty', 0)) > 0]
     if not items:
         db.session.delete(po); db.session.commit()
-        return redirect('/fabric_orders?tab=report&success=PO deleted because all items had 0 quantity.')
+        return flask.redirect('/fabric_orders?tab=report&success=PO deleted because all items had 0 quantity.')
     po.po_number = po_number
     po.process_type = process_type
     po.process = process
@@ -1802,7 +1787,7 @@ def fabric_orders_edit():
     po.status = status
     po.order_items = json.dumps(items)
     db.session.commit()
-    return redirect('/fabric_orders?tab=report&success=PO details and quantities updated successfully.')
+    return flask.redirect('/fabric_orders?tab=report&success=PO details and quantities updated successfully.')
 
 
 @app.route('/fabric_orders/delete/<int:order_id>', methods=['POST'])
@@ -1811,7 +1796,7 @@ def fabric_orders_delete(order_id):
     po = GeneratedOrder.query.get(order_id)
     if po:
         db.session.delete(po); db.session.commit()
-    return redirect('/fabric_orders?tab=report&success=PO deleted successfully.')
+    return flask.redirect('/fabric_orders?tab=report&success=PO deleted successfully.')
 
 
 @app.route('/fabric_orders/process_update/<int:order_id>/<int:item_index>', methods=['GET', 'POST'])
@@ -1819,10 +1804,10 @@ def fabric_orders_delete(order_id):
 def fabric_orders_process_update(order_id, item_index):
     order = GeneratedOrder.query.get(order_id)
     if not order:
-        return redirect('/fabric_orders?tab=report&error=PO not found.')
+        return flask.redirect('/fabric_orders?tab=report&error=PO not found.')
     items = json.loads(order.order_items or '[]')
     if item_index < 0 or item_index >= len(items):
-        return redirect('/fabric_orders?tab=report&error=Order item not found.')
+        return flask.redirect('/fabric_orders?tab=report&error=Order item not found.')
     item = items[item_index]
     current_qty = float(item.get('order_qty') or 0)
     order_dict = {'po_number': order.po_number, 'process_type': order.process_type, 'process': order.process, 'fabric_incharge': order.fabric_incharge}
@@ -1862,7 +1847,7 @@ def fabric_orders_process_update(order_id, item_index):
         params = []
         seen = set()
         for key in report_query_keys:
-            for value in request.values.getlist(key):
+            for value in flask.request.values.getlist(key):
                 if value and (key, value) not in seen:
                     params.append((key, value))
                     seen.add((key, value))
@@ -1878,7 +1863,7 @@ def fabric_orders_process_update(order_id, item_index):
     def build_back_url():
         params = []
         for key in report_query_keys:
-            for value in request.args.getlist(key):
+            for value in flask.request.args.getlist(key):
                 if value:
                     params.append((key, value))
         if not any(k == 'tab' for k, _ in params):
@@ -1886,19 +1871,19 @@ def fabric_orders_process_update(order_id, item_index):
         query = urlencode(params, doseq=True)
         return f'/fabric_orders?{query}' if query else '/fabric_orders?tab=report'
 
-    if request.method == 'POST':
-        move_qty_raw = request.form.get('move_qty', '').strip()
-        process_type = request.form.get('process_type', '').strip()
-        process = request.form.get('process', '').strip()
-        fabric_incharge = request.form.get('fabric_incharge', '').strip()
+    if flask.request.method == 'POST':
+        move_qty_raw = flask.request.form.get('move_qty', '').strip()
+        process_type = flask.request.form.get('process_type', '').strip()
+        process = flask.request.form.get('process', '').strip()
+        fabric_incharge = flask.request.form.get('fabric_incharge', '').strip()
         try:
             move_qty = float(move_qty_raw)
         except ValueError:
             move_qty = 0
         if move_qty <= 0 or move_qty > current_qty:
-            return redirect(f'/fabric_orders/process_update/{order_id}/{item_index}?{build_report_redirect_query({'error': 'Split quantity must be greater than 0 and not more than current quantity.'})}')
+            return flask.redirect(f'/fabric_orders/process_update/{order_id}/{item_index}?{build_report_redirect_query({'error': 'Split quantity must be greater than 0 and not more than current quantity.'})}')
         if not process_type:
-            return redirect(f'/fabric_orders/process_update/{order_id}/{item_index}?{build_report_redirect_query({'error': 'Process Type is required.'})}')
+            return flask.redirect(f'/fabric_orders/process_update/{order_id}/{item_index}?{build_report_redirect_query({'error': 'Process Type is required.'})}')
         if move_qty == current_qty:
             item['process_type'] = process_type
             item['process'] = process
@@ -1914,10 +1899,10 @@ def fabric_orders_process_update(order_id, item_index):
             items.append(moved_item)
         order.order_items = json.dumps(items)
         db.session.commit()
-        return redirect(f'/fabric_orders?{build_report_redirect_query({'success': 'Process movement updated successfully.'})}')
+        return flask.redirect(f'/fabric_orders?{build_report_redirect_query({'success': 'Process movement updated successfully.'})}')
     item = dict(item)
     item.update(process_data)
-    return render_template(
+    return flask.render_template(
         'fabric_order_process_update.html',
         title='Process Update',
         order={'id': order.id, 'po_number': order.po_number},
@@ -1927,7 +1912,7 @@ def fabric_orders_process_update(order_id, item_index):
         process_details=process_details,
         processes=processes,
         incharges=incharges,
-        error=request.args.get('error'),
+        error=flask.request.args.get('error'),
         back_url=build_back_url(),
     )
 
@@ -1935,7 +1920,7 @@ def fabric_orders_process_update(order_id, item_index):
 @app.route('/fabric_orders_report')
 @login_required
 def fabric_orders_report():
-    return redirect('/fabric_orders?tab=report')
+    return flask.redirect('/fabric_orders?tab=report')
 
 
 @app.route('/fabric_orders/report/export')
@@ -2012,7 +1997,7 @@ def fabric_orders_report_export():
         max_length = max(len(str(cell.value or '')) for cell in column_cells)
         ws.column_dimensions[column_cells[0].column_letter].width = min(max_length + 2, 32)
     file_stream = BytesIO(); wb.save(file_stream); file_stream.seek(0)
-    return send_file(file_stream, as_attachment=True, download_name='fabric_orders_report.xlsx', mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    return flask.send_file(file_stream, as_attachment=True, download_name='fabric_orders_report.xlsx', mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 
 @app.route('/process_master')
@@ -2020,8 +2005,8 @@ def fabric_orders_report_export():
 def process_master():
     u = current_user()
     if not u.has('process_view'): return 'Access denied.', 403
-    error = request.args.get('error')
-    success = request.args.get('success')
+    error = flask.request.args.get('error')
+    success = flask.request.args.get('success')
     incharges = [{'id': i.id, 'name': i.name} for i in FabricIncharge.query.order_by(FabricIncharge.name).all()]
     processes = [{'id': p.id, 'name': p.name} for p in Process.query.order_by(Process.name).all()]
     details = db.session.query(ProcessDetails.id, ProcessDetails.process_type, ProcessDetails.process_id, ProcessDetails.fabric_incharge_id, Process.name.label('process_name'), FabricIncharge.name.label('fabric_incharge_name')).outerjoin(Process).outerjoin(FabricIncharge).order_by(ProcessDetails.id.desc()).all()
@@ -2033,32 +2018,32 @@ def process_master():
         'process_name': d.process_name,
         'fabric_incharge_name': d.fabric_incharge_name
     } for d in details]
-    return render_template('process_master.html', title='Process Master', incharges=incharges, processes=processes, details=details, error=error, success=success)
+    return flask.render_template('process_master.html', title='Process Master', incharges=incharges, processes=processes, details=details, error=error, success=success)
 
 
 @app.route('/process_master/fabric_incharge/save', methods=['POST'])
 @login_required
 def fabric_incharge_save():
-    name = request.form.get('name', '').strip()
-    edit_id = request.form.get('id', '').strip()
+    name = flask.request.form.get('name', '').strip()
+    edit_id = flask.request.form.get('id', '').strip()
     if not name:
-        return redirect('/process_master?error=Name is required')
+        return flask.redirect('/process_master?error=Name is required')
     if edit_id:
         incharge = FabricIncharge.query.get(edit_id)
         if incharge:
             incharge.name = name
             msg = 'Fabric Incharge updated successfully'
         else:
-            return redirect('/process_master?error=Fabric Incharge not found')
+            return flask.redirect('/process_master?error=Fabric Incharge not found')
     else:
         incharge = FabricIncharge(name=name)
         db.session.add(incharge)
         msg = 'Fabric Incharge added successfully'
     try:
         db.session.commit()
-        return redirect(f'/process_master?success={msg}')
+        return flask.redirect(f'/process_master?success={msg}')
     except Exception as e:
-        return redirect('/process_master?error=Fabric Incharge name already exists')
+        return flask.redirect('/process_master?error=Fabric Incharge name already exists')
 
 
 @app.route('/process_master/fabric_incharge/delete/<int:incharge_id>', methods=['POST'])
@@ -2068,32 +2053,32 @@ def fabric_incharge_delete(incharge_id):
     if incharge:
         db.session.delete(incharge)
         db.session.commit()
-    return redirect('/process_master?success=Fabric Incharge deleted successfully')
+    return flask.redirect('/process_master?success=Fabric Incharge deleted successfully')
 
 
 @app.route('/process_master/process/save', methods=['POST'])
 @login_required
 def process_save():
-    name = request.form.get('name', '').strip()
-    edit_id = request.form.get('id', '').strip()
+    name = flask.request.form.get('name', '').strip()
+    edit_id = flask.request.form.get('id', '').strip()
     if not name:
-        return redirect('/process_master?error=Process Name is required')
+        return flask.redirect('/process_master?error=Process Name is required')
     if edit_id:
         process = Process.query.get(edit_id)
         if process:
             process.name = name
             msg = 'Process updated successfully'
         else:
-            return redirect('/process_master?error=Process not found')
+            return flask.redirect('/process_master?error=Process not found')
     else:
         process = Process(name=name)
         db.session.add(process)
         msg = 'Process added successfully'
     try:
         db.session.commit()
-        return redirect(f'/process_master?success={msg}')
+        return flask.redirect(f'/process_master?success={msg}')
     except Exception as e:
-        return redirect('/process_master?error=Process name already exists')
+        return flask.redirect('/process_master?error=Process name already exists')
 
 
 @app.route('/process_master/process/delete/<int:process_id>', methods=['POST'])
@@ -2103,18 +2088,18 @@ def process_delete(process_id):
     if process:
         db.session.delete(process)
         db.session.commit()
-    return redirect('/process_master?success=Process deleted successfully')
+    return flask.redirect('/process_master?success=Process deleted successfully')
 
 
 @app.route('/process_master/process_details/save', methods=['POST'])
 @login_required
 def process_details_save():
-    process_type = request.form.get('process_type', '').strip()
-    process_id = request.form.get('process_id', '').strip()
-    fabric_incharge_id = request.form.get('fabric_incharge_id', '').strip()
-    edit_id = request.form.get('id', '').strip()
+    process_type = flask.request.form.get('process_type', '').strip()
+    process_id = flask.request.form.get('process_id', '').strip()
+    fabric_incharge_id = flask.request.form.get('fabric_incharge_id', '').strip()
+    edit_id = flask.request.form.get('id', '').strip()
     if not process_type or not process_id or not fabric_incharge_id:
-        return redirect('/process_master?error=All fields are required')
+        return flask.redirect('/process_master?error=All fields are required')
     if edit_id:
         detail = ProcessDetails.query.get(edit_id)
         if detail:
@@ -2123,16 +2108,16 @@ def process_details_save():
             detail.fabric_incharge_id = fabric_incharge_id
             msg = 'Process Details updated successfully'
         else:
-            return redirect('/process_master?error=Process Details not found')
+            return flask.redirect('/process_master?error=Process Details not found')
     else:
         existing = ProcessDetails.query.filter_by(process_type=process_type, process_id=process_id, fabric_incharge_id=fabric_incharge_id).first()
         if existing:
-            return redirect('/process_master?error=This process combination already exists')
+            return flask.redirect('/process_master?error=This process combination already exists')
         detail = ProcessDetails(process_type=process_type, process_id=process_id, fabric_incharge_id=fabric_incharge_id)
         db.session.add(detail)
         msg = 'Process Details added successfully'
     db.session.commit()
-    return redirect(f'/process_master?success={msg}')
+    return flask.redirect(f'/process_master?success={msg}')
 
 
 @app.route('/process_master/process_details/delete/<int:details_id>', methods=['POST'])
@@ -2142,35 +2127,34 @@ def process_details_delete(details_id):
     if detail:
         db.session.delete(detail)
         db.session.commit()
-    return redirect('/process_master?success=Process Details deleted successfully')
+    return flask.redirect('/process_master?success=Process Details deleted successfully')
 
 
-=======
->>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
+
 # ---------------- PRODUCT ----------------
 @app.route("/product")
 @permission_required("product_view")
 def product():
-    search = request.args.get("search", "")
+    search = flask.request.args.get("search", "")
     q = Product.query
     if search: q = q.filter(Product.name.ilike(f"%{search}%"))
-    return render_template("product_master.html",
+    return flask.render_template("product_master.html",
         products=[_to_dict_product(p) for p in q.order_by(Product.id).all()])
 
 @app.route("/product/new", methods=["GET", "POST"])
 @permission_required("product_add")
 def product_new():
-    if request.method == "POST":
-        p = Product(name=request.form["name"],
-                    brand=request.form.get("brand",""),
-                    category=request.form.get("category",""),
-                    type=request.form.get("type",""),
-                    fabric=request.form.get("fabric",""))
-        p.colors = [c for c in request.form.getlist("colors[]") if c]
-        p.sizes = [s for s in request.form.getlist("sizes[]") if s]
+    if flask.request.method == "POST":
+        p = Product(name=flask.request.form["name"],
+                    brand=flask.request.form.get("brand",""),
+                    category=flask.request.form.get("category",""),
+                    type=flask.request.form.get("type",""),
+                    fabric=flask.request.form.get("fabric",""))
+        p.colors = [c for c in flask.request.form.getlist("colors[]") if c]
+        p.sizes = [s for s in flask.request.form.getlist("sizes[]") if s]
         db.session.add(p); db.session.commit()
-        return redirect("/product")
-    return render_template("product_form.html", product=None,
+        return flask.redirect("/product")
+    return flask.render_template("product_form.html", product=None,
         fabrics=[_to_dict_fabric(f) for f in Fabric.query.order_by(Fabric.id).all()],
         colours=[_to_dict_colour(c) for c in Colour.query.order_by(Colour.id).all()],
         sizes=[_to_dict_size(s) for s in Size.query.order_by(Size.id).all()])
@@ -2179,16 +2163,16 @@ def product_new():
 @permission_required("product_edit")
 def edit_product(pid):
     p = Product.query.get_or_404(pid)
-    if request.method == "POST":
-        p.name = request.form["name"]
-        p.brand = request.form.get("brand","")
-        p.category = request.form.get("category","")
-        p.type = request.form.get("type","")
-        p.fabric = request.form.get("fabric","")
-        p.colors = [c for c in request.form.getlist("colors[]") if c]
-        p.sizes = [s for s in request.form.getlist("sizes[]") if s]
-        db.session.commit(); return redirect("/product")
-    return render_template("product_form.html", product=_to_dict_product(p),
+    if flask.request.method == "POST":
+        p.name = flask.request.form["name"]
+        p.brand = flask.request.form.get("brand","")
+        p.category = flask.request.form.get("category","")
+        p.type = flask.request.form.get("type","")
+        p.fabric = flask.request.form.get("fabric","")
+        p.colors = [c for c in flask.request.form.getlist("colors[]") if c]
+        p.sizes = [s for s in flask.request.form.getlist("sizes[]") if s]
+        db.session.commit(); return flask.redirect("/product")
+    return flask.render_template("product_form.html", product=_to_dict_product(p),
         fabrics=[_to_dict_fabric(f) for f in Fabric.query.order_by(Fabric.id).all()],
         colours=[_to_dict_colour(c) for c in Colour.query.order_by(Colour.id).all()],
         sizes=[_to_dict_size(s) for s in Size.query.order_by(Size.id).all()])
@@ -2198,15 +2182,15 @@ def edit_product(pid):
 def delete_product(pid):
     p = Product.query.get(pid)
     if p: db.session.delete(p); db.session.commit()
-    return redirect("/product")
+    return flask.redirect("/product")
 
 @app.route("/get-colors/<path:fabric>")
 @login_required
 def get_colors(fabric):
     f_name = fabric.split(" (")[0]
     f = Fabric.query.filter_by(name=f_name).first()
-    if not f: return jsonify([])
-    return jsonify(f.colour)
+    if not f: return flask.jsonify([])
+    return flask.jsonify(f.colour)
 
 
 # ---------------- SUPPLIER MASTER ----------------
@@ -2215,47 +2199,47 @@ def get_colors(fabric):
 def supplier():
     u = current_user()
     if not u.has("supplier_view"): return "Access denied.", 403
-    if request.method == "POST":
+    if flask.request.method == "POST":
         if not u.has("supplier_add"): return "Access denied.", 403
         s = Supplier(
-            name=(request.form.get("name") or "").strip(),
-            code=(request.form.get("code") or "").strip(),
-            contact=(request.form.get("contact") or "").strip(),
-            address=(request.form.get("address") or "").strip(),
+            name=(flask.request.form.get("name") or "").strip(),
+            code=(flask.request.form.get("code") or "").strip(),
+            contact=(flask.request.form.get("contact") or "").strip(),
+            address=(flask.request.form.get("address") or "").strip(),
         )
         if s.name:
             db.session.add(s); db.session.commit()
-        return redirect("/supplier")
+        return flask.redirect("/supplier")
 
-    search = request.args.get("search", "").strip()
-    contact = request.args.get("contact", "").strip()
-    code = request.args.get("code", "").strip()
+    search = flask.request.args.get("search", "").strip()
+    contact = flask.request.args.get("contact", "").strip()
+    code = flask.request.args.get("code", "").strip()
     q = Supplier.query
     if search: q = q.filter(Supplier.name.ilike(f"%{search}%"))
     if contact: q = q.filter(Supplier.contact.ilike(f"%{contact}%"))
     if code:    q = q.filter(Supplier.code.ilike(f"%{code}%"))
     suppliers = [_to_dict_supplier(s) for s in q.order_by(Supplier.id).all()]
-    return render_template("supplier_master.html", suppliers=suppliers,
+    return flask.render_template("supplier_master.html", suppliers=suppliers,
                            f_search=search, f_contact=contact, f_code=code)
 
 @app.route("/edit_supplier/<int:sid>", methods=["GET", "POST"])
 @permission_required("supplier_edit")
 def edit_supplier(sid):
     s = Supplier.query.get_or_404(sid)
-    if request.method == "POST":
-        s.name = (request.form.get("name") or "").strip()
-        s.code = (request.form.get("code") or "").strip()
-        s.contact = (request.form.get("contact") or "").strip()
-        s.address = (request.form.get("address") or "").strip()
-        db.session.commit(); return redirect("/supplier")
-    return render_template("supplier_form.html", supplier=_to_dict_supplier(s))
+    if flask.request.method == "POST":
+        s.name = (flask.request.form.get("name") or "").strip()
+        s.code = (flask.request.form.get("code") or "").strip()
+        s.contact = (flask.request.form.get("contact") or "").strip()
+        s.address = (flask.request.form.get("address") or "").strip()
+        db.session.commit(); return flask.redirect("/supplier")
+    return flask.render_template("supplier_form.html", supplier=_to_dict_supplier(s))
 
 @app.route("/delete_supplier/<int:sid>")
 @permission_required("supplier_delete")
 def delete_supplier(sid):
     s = Supplier.query.get(sid)
     if s: db.session.delete(s); db.session.commit()
-    return redirect("/supplier")
+    return flask.redirect("/supplier")
 
 
 # ---------------- PROGRAM ----------------
@@ -2268,7 +2252,7 @@ def program():
     if not u.has("program_view"):
         return "Access denied.", 403
 
-    if request.method == "POST":
+    if flask.request.method == "POST":
 
         if not u.has("program_add"):
             return "Access denied.", 403
@@ -2279,16 +2263,16 @@ def program():
 
             date_str = datetime.now().strftime("%d-%m-%Y")
 
-            fabric = request.form.get("fabric", "")
-            dia = request.form.get("dia", "")
-            ptype = request.form.get("type", "")
-            product = request.form.get("product", "")
+            fabric = flask.request.form.get("fabric", "")
+            dia = flask.request.form.get("dia", "")
+            ptype = flask.request.form.get("type", "")
+            product = flask.request.form.get("product", "")
 
-            sizes = request.form.getlist("sizes[]")
-            ratios = request.form.getlist("ratios[]")
+            sizes = flask.request.form.getlist("sizes[]")
+            ratios = flask.request.form.getlist("ratios[]")
 
-            colors = request.form.getlist("colors[]")
-            rolls = request.form.getlist("rolls[]")
+            colors = flask.request.form.getlist("colors[]")
+            rolls = flask.request.form.getlist("rolls[]")
 
             for ci, color in enumerate(colors):
 
@@ -2317,7 +2301,7 @@ def program():
 
             db.session.commit()
 
-            return redirect("/program")
+            return flask.redirect("/program")
 
         except Exception as e:
 
@@ -2327,7 +2311,7 @@ def program():
 
             return f"Error saving program: {str(e)}"
 
-    return render_template(
+    return flask.render_template(
         "program_entry.html",
         fabrics=[_to_dict_fabric(f) for f in Fabric.query.order_by(Fabric.id).all()],
         products=[_to_dict_product(p) for p in Product.query.order_by(Product.id).all()],
@@ -2354,11 +2338,11 @@ def program_view(program_no):
     for r in rows:
         size_ratio.setdefault(r.size, r.ratio)
         colour_rolls.setdefault(r.color, r.rolls)
-    mode = request.args.get("mode", "")
+    mode = flask.request.args.get("mode", "")
     suppliers = []
     if mode == "allocate":
         suppliers = [_to_dict_supplier(s) for s in Supplier.query.order_by(Supplier.name).all()]
-    return render_template("program_view.html",
+    return flask.render_template("program_view.html",
         header=header, size_ratio=size_ratio, colour_rolls=colour_rolls,
         mode=mode, suppliers=suppliers)
 
@@ -2366,8 +2350,8 @@ def program_view(program_no):
 @app.route("/allocate_supplier", methods=["POST"])
 @permission_required("program_status")
 def allocate_supplier():
-    program_no = request.form.get("program_no", "").strip()
-    supplier_name = request.form.get("supplier", "").strip()
+    program_no = flask.request.form.get("program_no", "").strip()
+    supplier_name = flask.request.form.get("supplier", "").strip()
     if not program_no or not supplier_name:
         return "Program No and Supplier are required.", 400
     rows = Program.query.filter_by(program_no=program_no).all()
@@ -2376,7 +2360,7 @@ def allocate_supplier():
         r.supplier = supplier_name
         r.status = "wip"
     db.session.commit()
-    return redirect(f"/program/{program_no}/print")
+    return flask.redirect(f"/program/{program_no}/print")
 
 
 @app.route("/program/<program_no>/print")
@@ -2395,15 +2379,15 @@ def program_print(program_no):
     for r in rows:
         size_ratio.setdefault(r.size, r.ratio)
         colour_rolls.setdefault(r.color, r.rolls)
-    return render_template("program_print.html",
+    return flask.render_template("program_print.html",
         header=header, size_ratio=size_ratio, colour_rolls=colour_rolls)
 
 
 @app.route("/cutting_completion", methods=["POST"])
 @permission_required("program_status")
 def cutting_completion():
-    program_no = request.form.get("program_no", "").strip()
-    lot_no = request.form.get("lot_no", "").strip()
+    program_no = flask.request.form.get("program_no", "").strip()
+    lot_no = flask.request.form.get("lot_no", "").strip()
     if not program_no or not lot_no:
         return "Program No and Lot No are required.", 400
     rows = Program.query.filter_by(program_no=program_no).all()
@@ -2414,23 +2398,23 @@ def cutting_completion():
         r.status = "completed"
         r.completed_date = today
     db.session.commit()
-    return redirect(request.referrer or "/overall_programs")
+    return flask.redirect(flask.request.referrer or "/overall_programs")
 
 
 @app.route("/edit_program/<pid>", methods=["GET", "POST"])
 @permission_required("program_edit")
 def edit_program(pid):
     p = Program.query.get_or_404(pid)
-    if request.method == "POST":
-        p.ratio = request.form.get("ratio", p.ratio)
-        p.rolls = request.form.get("rolls", p.rolls)
-        new_status = (request.form.get("status") or p.status or "pending").lower()
+    if flask.request.method == "POST":
+        p.ratio = flask.request.form.get("ratio", p.ratio)
+        p.rolls = flask.request.form.get("rolls", p.rolls)
+        new_status = (flask.request.form.get("status") or p.status or "pending").lower()
         if new_status not in ("pending","wip","completed"):
             new_status = "pending"
         p.status = new_status
         db.session.commit()
-        return redirect("/program")
-    return render_template("edit_program.html", p=p)
+        return flask.redirect("/program")
+    return flask.render_template("edit_program.html", p=p)
 
 
 @app.route("/edit_program_group", methods=["POST"])
@@ -2439,8 +2423,8 @@ def edit_program_group():
     u = current_user()
     if not (u.has("program_status") or u.has("overall_status")):
         return "Access denied.", 403
-    ids_csv = request.form.get("ids", "")
-    new_status = (request.form.get("status") or "pending").lower()
+    ids_csv = flask.request.form.get("ids", "")
+    new_status = (flask.request.form.get("status") or "pending").lower()
     if new_status not in ("pending","wip","completed"):
         new_status = "pending"
     ids = [i for i in ids_csv.split(",") if i]
@@ -2448,25 +2432,25 @@ def edit_program_group():
         Program.query.filter(Program.id.in_(ids)).update(
             {"status": new_status}, synchronize_session=False)
         db.session.commit()
-    return redirect(request.referrer or "/overall_programs")
+    return flask.redirect(flask.request.referrer or "/overall_programs")
 
 
 @app.route("/delete_program_group")
 @permission_required("program_delete")
 def delete_program_group():
-    ids_csv = request.args.get("ids", "")
+    ids_csv = flask.request.args.get("ids", "")
     ids = [i for i in ids_csv.split(",") if i]
     if ids:
         Program.query.filter(Program.id.in_(ids)).delete(synchronize_session=False)
         db.session.commit()
-    return redirect(request.referrer or "/program")
+    return flask.redirect(flask.request.referrer or "/program")
 
 
 # ---------------- OVERALL PROGRAMS ----------------
 @app.route("/overall_programs")
 @permission_required("overall_view")
 def overall_programs():
-    return render_template("overall_programs.html", programs=_grouped_programs())
+    return flask.render_template("overall_programs.html", programs=_grouped_programs())
 
 
 # ---------------- STARTUP MIGRATION + ADMIN SEED ----------------
@@ -2478,11 +2462,7 @@ def _safe_migrate():
         conn.execute(text("ALTER TABLE programs ADD COLUMN IF NOT EXISTS completed_date VARCHAR(20) DEFAULT ''"))
         conn.execute(text("CREATE SEQUENCE IF NOT EXISTS program_no_seq START 1"))
         conn.execute(text(
-<<<<<<< HEAD
-            "SELECT setval('program_no_seq', COALESCE(MAX(NULLIF(regexp_replace(program_no, '\\D', '', 'g'), '')::integer), 1), true)"
-=======
             "SELECT setval('program_no_seq', COALESCE(MAX(NULLIF(regexp_replace(program_no, '\\D', '', 'g'), '')::integer), 0), true)"
->>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
             " FROM programs"
         ))
 

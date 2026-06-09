@@ -2,8 +2,6 @@ flask
 flask_sqlalchemy
 psycopg2-binary
 gunicorn
-<<<<<<< HEAD
 openpyxl
 supabase
-=======
->>>>>>> 4a80bc38b3c01e597b14167e23a6019788718293
+
